@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -102,8 +103,48 @@ def read_feed(data, source):
                    published=published, summary=clean(summary)[:350])
 
 
+class SteamTrending(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.source = source
+        self.items = {}
+        self.app = None
+        self.title_parts = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if tag == "a" and "search_result_row" in classes:
+            self.app = re.match(r"https://store\.steampowered\.com/app/(\d+)(?:/|$)",
+                                attrs.get("href", ""))
+        elif tag == "span" and "title" in classes and self.app:
+            self.title_parts = []
+
+    def handle_data(self, data):
+        if self.title_parts is not None:
+            self.title_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "span" and self.title_parts is not None and self.app:
+            title = " ".join("".join(self.title_parts).split())
+            app_id = self.app[1]
+            if title and len(self.items) < 15:
+                self.items.setdefault(app_id, dict(
+                    source=self.source, title=title,
+                    url=f"https://store.steampowered.com/app/{app_id}/",
+                    image="", published=None, summary="", trending_id=app_id,
+                ))
+            self.title_parts = None
+        elif tag == "a":
+            self.app = None
+            self.title_parts = None
+
+
 def fetch(source, cache):
     headers = {"User-Agent": UA, "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"}
+    trending = source.get("kind") == "steam_trending"
+    if trending:
+        headers["Accept"] = "text/html"
     for key, value in cache.items():
         headers[key] = value
     try:
@@ -111,6 +152,12 @@ def fetch(source, cache):
             body = response.read(4_000_001)
             if len(body) > 4_000_000:
                 raise ValueError("Feed superior a 4 MB")
+            if trending:
+                page = SteamTrending(source)
+                page.feed(body.decode("utf-8", errors="replace"))
+                if not page.items:
+                    raise ValueError("La lista de Steam no contiene juegos utilizables")
+                return list(page.items.values()), {}
             validators = {}
             for header, key in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since")):
                 if response.headers.get(header):
@@ -123,6 +170,8 @@ def fetch(source, cache):
 
 
 def classify(item):
+    if item.get("trending_id"):
+        return "steam", "Novedades y tendencias de Steam", "Alta"
     title = item["title"]
     if EXCLUDE.search(title):
         return "baja", "Otros", "Baja"
@@ -187,6 +236,10 @@ def embed(item, category, priority):
             {"name": "Publicación", "value": f"<t:{date}:f> · <t:{date}:R>" if date is not None else "Sin fecha", "inline": True},
         ],
     }
+    if item.get("trending_id"):
+        detected = int(time.time())
+        payload["fields"][-1] = {"name": "Detectado", "value": f"<t:{detected}:f> · <t:{detected}:R>", "inline": True}
+        payload["description"] = "El juego ha entrado entre los primeros puestos de Novedades y tendencias de Steam en España."
     if item["image"]:
         payload["image"] = {"url": item["image"]}
     return payload
@@ -239,6 +292,10 @@ def save(path, state):
     temp.replace(path)
 
 
+def item_key(item):
+    return "steam-trending:" + item["trending_id"] if item.get("trending_id") else canonical(item["url"])
+
+
 def run(args, sources, state, webhook, *, sample=False):
     now = int(time.time())
     history = state["history"]
@@ -270,7 +327,7 @@ def run(args, sources, state, webhook, *, sample=False):
             warm = url not in state["sources"] and not (args.dry_run or sample)
             for item in items:
                 if warm:
-                    history.setdefault(canonical(item["url"]), {"seen": now, "words": []})
+                    history.setdefault(item_key(item), {"seen": now, "words": []})
                 else:
                     candidates.append(item)
             if warm:
@@ -293,13 +350,15 @@ def run(args, sources, state, webhook, *, sample=False):
     pending = set()
     sample_counts = {}
     for item, (code, category, priority) in classified:
-        key = canonical(item["url"])
+        key = item_key(item)
         if key in history:
+            if item.get("trending_id") and now - history[key]["seen"] >= 86400:
+                history[key]["seen"] = now
             continue
         published = item["published"]
         recent = published is None or now - 48 * 3600 <= published <= now + 3600
         eligible = priority == "Alta" or ((args.dry_run or sample) and priority == "Media")
-        if recent and eligible and not duplicate(item, history, now):
+        if recent and eligible and (item.get("trending_id") or not duplicate(item, history, now)):
             if sample and (delivered >= 6 or sample_counts.get(priority, 0) >= 3):
                 continue
             if delivered >= 15:
@@ -323,7 +382,8 @@ def run(args, sources, state, webhook, *, sample=False):
             delivered += 1
             if sample:
                 sample_counts[priority] = sample_counts.get(priority, 0) + 1
-        history[key] = {"seen": now, "words": tokens(item["title"]) if recent and eligible else []}
+        compare_title = recent and eligible and not item.get("trending_id")
+        history[key] = {"seen": now, "words": tokens(item["title"]) if compare_title else []}
         if not (args.dry_run or sample):
             save(args.state, state)
     for url, cache in validators.items():

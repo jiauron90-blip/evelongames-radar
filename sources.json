@@ -8,6 +8,7 @@
   {"name":"PlayStation Blog","url":"https://blog.playstation.com/feed/","official":true},
   {"name":"Xbox Wire","url":"https://news.xbox.com/en-us/feed/","official":true},
   {"name":"Steam News","url":"https://store.steampowered.com/feeds/news.xml","official":true},
+  {"name":"Steam España · Novedades y tendencias","url":"https://store.steampowered.com/search/?filter=popularnew&category1=998&cc=ES&l=spanish","official":true,"kind":"steam_trending"},
   {"name":"Nintendo of America · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCGIY_O-8vW4rfX98KlMkvRg","official":true,"trailer":true},
   {"name":"PlayStation · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UC-2Y8dQb0S6DtpxNgAKoJKA","official":true,"trailer":true},
   {"name":"Bethesda Softworks · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCvZHe-SP3xC7DdOk4Ri8QBw","official":true},

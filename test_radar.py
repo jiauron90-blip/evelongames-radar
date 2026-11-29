@@ -95,6 +95,28 @@ class RadarTests(unittest.TestCase):
         self.assertEqual(send.call_count, 1)
         self.assertEqual(send.call_args.args[1]["title"], items[0]["title"])
 
+    def test_steam_trending_notifies_only_new_apps_after_warmup(self):
+        source = dict(OFFICIAL, kind="steam_trending")
+        page = radar.SteamTrending(source)
+        page.feed('<a class="search_result_row" href="https://store.steampowered.com/app/42/Test/?x=1">'
+                  '<span class="title">Old &amp; Known</span></a>'
+                  '<a class="search_result_row" href="https://store.steampowered.com/sub/4/">'
+                  '<span class="title">Bundle</span></a>')
+        old = page.items["42"]
+        self.assertEqual(old["title"], "Old & Known")
+        self.assertEqual(list(page.items), ["42"])
+        new = dict(old, title="New Game", trending_id="43",
+                   url="https://store.steampowered.com/app/43/")
+        with patch("radar.fetch", side_effect=[([old], {}), ([old, new], {}), ([old, new], {})]), \
+             patch("radar.post") as send, patch("radar.time.sleep"):
+            radar.run(self.args, [source], self.state, "secret")
+            send.assert_not_called()
+            radar.run(self.args, [source], self.state, "secret")
+            radar.run(self.args, [source], self.state, "secret")
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(send.call_args.args[1]["title"], "New Game")
+        self.assertEqual(send.call_args.args[1]["fields"][-1]["name"], "Detectado")
+
     def test_live_sample_labels_alerts_without_writing_history(self):
         items = [story(OFFICIAL, f"Studio announces {name}", name)
                  for name in ("Alpha", "Bravo", "Gamma", "Delta")]
