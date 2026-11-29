@@ -1,0 +1,86 @@
+name: EvelonGames Radar
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Modo de ejecución
+        type: choice
+        default: simulacion
+        options: [simulacion, radar, prueba-discord]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evelongames-radar
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    if: github.event_name == 'push' || inputs.mode == 'simulacion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -v
+      - run: python3 radar.py --dry-run
+
+  radar:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'radar' || inputs.mode == 'prueba-discord')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cargar historial
+        if: inputs.mode != 'prueba-discord'
+        shell: bash
+        run: |
+          mkdir -p .state
+          git ls-remote origin refs/heads/radar-state > .state/ref
+          if [[ -s .state/ref ]]; then
+            git fetch --depth=1 origin refs/heads/radar-state:refs/remotes/origin/radar-state
+            git show refs/remotes/origin/radar-state:state.json > .state/state.json
+          fi
+      - name: Consultar fuentes o probar Discord
+        id: radar
+        env:
+          MODE: ${{ inputs.mode }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_ULTIMA_HORA: ${{ secrets.DISCORD_WEBHOOK_ULTIMA_HORA }}
+          DISCORD_WEBHOOK_OFICIALES: ${{ secrets.DISCORD_WEBHOOK_OFICIALES }}
+          DISCORD_WEBHOOK_RUMORES: ${{ secrets.DISCORD_WEBHOOK_RUMORES }}
+          DISCORD_WEBHOOK_ACTUALIZACIONES: ${{ secrets.DISCORD_WEBHOOK_ACTUALIZACIONES }}
+          DISCORD_WEBHOOK_GRATIS: ${{ secrets.DISCORD_WEBHOOK_GRATIS }}
+          DISCORD_WEBHOOK_TRAILERS: ${{ secrets.DISCORD_WEBHOOK_TRAILERS }}
+          DISCORD_WEBHOOK_PRENSA: ${{ secrets.DISCORD_WEBHOOK_PRENSA }}
+        run: |
+          if [[ "$MODE" == prueba-discord ]]; then
+            python3 radar.py --discord-test
+          else
+            python3 radar.py
+          fi
+      - name: Guardar historial
+        if: "!cancelled() && steps.radar.outcome != 'skipped' && inputs.mode != 'prueba-discord'"
+        shell: bash
+        run: |
+          [[ -s .state/state.json ]] || exit 0
+          export GIT_INDEX_FILE="$RUNNER_TEMP/radar-index"
+          blob=$(git hash-object -w .state/state.json)
+          git update-index --add --cacheinfo "100644,$blob,state.json"
+          tree=$(git write-tree)
+          parent=()
+          if [[ -s .state/ref ]]; then
+            previous=$(git rev-parse refs/remotes/origin/radar-state)
+            [[ "$tree" != "$(git rev-parse "$previous^{tree}")" ]] || exit 0
+            parent=(-p "$previous")
+          fi
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" "${parent[@]}" -m 'Actualizar historial del radar')
+          git push origin "$commit:refs/heads/radar-state"
