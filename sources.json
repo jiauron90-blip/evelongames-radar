@@ -1,5 +1,10 @@
 [
   {"name":"Capcom USA · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCW7h-1mymnJ96akzjrmiIgA","official":true},
+  {"name":"Square Enix · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCA5SLTAVA6unn1M-6lbo1NA","official":true},
+  {"name":"Ubisoft · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UC0KU8F9jJqSLS11LRXvFWmg","official":true},
+  {"name":"Bandai Namco · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UC_ntXHv-XdKCD7CPynVvnQw","official":true},
+  {"name":"FromSoftware · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCCkxMbfZ80VFwwiRlIG5P5g","official":true},
+  {"name":"CD Projekt Red · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCuCtanBJXOPAEIAUXf9944g","official":true},
   {"name":"PlayStation Blog","url":"https://blog.playstation.com/feed/","official":true},
   {"name":"Xbox Wire","url":"https://news.xbox.com/en-us/feed/","official":true},
   {"name":"Steam News","url":"https://store.steampowered.com/feeds/news.xml","official":true},

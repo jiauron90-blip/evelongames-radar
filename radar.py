@@ -23,7 +23,7 @@ RULES = (
     ("lanzamientos", "Lanzamientos", "Alta", r"\b(release date|launch date|launches?|releases? (?:on|in)|out now|coming to)\b"),
     ("trailers", "Tráilers", "Media", r"\b(trailers?|teasers?|gameplay reveal)\b"),
     ("actualizaciones", "Actualizaciones", "Media", r"\b(patch\w*|hotfix|update\w*|maintenance|balance changes)\b"),
-    ("anuncios", "Anuncios", "Alta", r"\b(announc\w*|unveil\w*|reveal\w*|showcase|direct presentation|state of play|game pass|playstation plus|expansion|dlc)\b"),
+    ("anuncios", "Anuncios", "Alta", r"\b(announc\w*|unveil\w*|reveal\w*|showcase|capcom spotlight|ubisoft forward|direct presentation|state of play|game pass|playstation plus|expansion|dlc)\b"),
     ("guias", "Oportunidades editoriales", "Media", r"\b(roadmap|beta|demo|early access|preload|pre-load|twitch drops|crossplay|server downtime)\b"),
     ("prensa", "Prensa internacional", "Media", r"\b(delay\w*|cancel\w*|shutdown|shut down|layoffs?|acqui\w*|sales milestone|record players|lawsuit)\b"),
 )
@@ -123,6 +123,11 @@ def classify(item):
     title = item["title"]
     if EXCLUDE.search(title):
         return "baja", "Otros", "Baja"
+    if item["source"]["name"] == "FromSoftware · YouTube":
+        if "発売日" in title or "発売決定" in title:
+            return "lanzamientos", "Lanzamientos", "Alta"
+        if re.search(r"トレーラー|トレイラー|ゲームプレイ", title):
+            return "trailers", "Tráilers", "Media"
     if item["source"].get("highlights_only"):
         if ROUTINE.search(title):
             return "baja", "Otros", "Baja"
@@ -225,7 +230,7 @@ def save(path, state):
     temp.replace(path)
 
 
-def run(args, sources, state, webhook):
+def run(args, sources, state, webhook, *, sample=False):
     now = int(time.time())
     history = state["history"]
     candidates = []
@@ -253,7 +258,7 @@ def run(args, sources, state, webhook):
                 continue
             successful += 1
             print(f"{name}: {len(items)} publicaciones")
-            warm = url not in state["sources"] and not args.dry_run
+            warm = url not in state["sources"] and not (args.dry_run or sample)
             for item in items:
                 if warm:
                     history.setdefault(canonical(item["url"]), {"seen": now, "words": []})
@@ -277,6 +282,7 @@ def run(args, sources, state, webhook):
     delivery_errors = 0
     delivered = 0
     pending = set()
+    sample_counts = {}
     for item, (code, category, priority) in classified:
         key = canonical(item["url"])
         if key in history:
@@ -284,6 +290,8 @@ def run(args, sources, state, webhook):
         published = item["published"]
         recent = published is None or now - 48 * 3600 <= published <= now + 3600
         if recent and priority != "Baja" and not duplicate(item, history, now):
+            if sample and (delivered >= 6 or sample_counts.get(priority, 0) >= 3):
+                continue
             if delivered >= 15:
                 pending.add(item["source"]["url"])
                 continue
@@ -291,7 +299,11 @@ def run(args, sources, state, webhook):
                 print(f"[Simulación · {priority} · {category}] {item['title']}")
             else:
                 try:
-                    post(route(item, code, priority, webhook), embed(item, category, priority))
+                    message = embed(item, category, priority)
+                    if sample:
+                        message["footer"] = {"text": "Muestra editorial · noticia real"}
+                    destination = webhook if sample else route(item, code, priority, webhook)
+                    post(destination, message)
                 except RuntimeError as exc:
                     print(str(exc))
                     delivery_errors += 1
@@ -299,16 +311,18 @@ def run(args, sources, state, webhook):
                     continue
                 time.sleep(.5)
             delivered += 1
+            if sample:
+                sample_counts[priority] = sample_counts.get(priority, 0) + 1
         history[key] = {"seen": now, "words": tokens(item["title"]) if recent else []}
-        if not args.dry_run:
+        if not (args.dry_run or sample):
             save(args.state, state)
     for url, cache in validators.items():
         if url not in pending:
             state["sources"][url] = {"cache": cache}
-    if not args.dry_run:
+    if not (args.dry_run or sample):
         save(args.state, state)
     print(f"Fuentes disponibles: {successful}; fallos de fuente: {failed}; alertas: {delivered}")
-    return int(bool(delivery_errors))
+    return int(bool(delivery_errors) or (sample and not delivered))
 
 
 def main():
@@ -316,13 +330,14 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--dry-run", action="store_true")
     modes.add_argument("--discord-test", action="store_true")
+    modes.add_argument("--discord-sample", action="store_true")
     parser.add_argument("--state", type=Path, default=Path(".state/state.json"))
     parser.add_argument("--sources", type=Path, default=Path("sources.json"))
     args = parser.parse_args()
     webhook = os.getenv("DISCORD_WEBHOOK", "").strip()
     if not args.dry_run and not webhook:
         print("Configura el secreto DISCORD_WEBHOOK para activar la entrega.")
-        return int(args.discord_test)
+        return int(args.discord_test or args.discord_sample)
     if args.discord_test:
         try:
             post(webhook, {"title": "EvelonGames Radar · Prueba de conexión",
@@ -334,9 +349,9 @@ def main():
         print("Discord confirmó la entrega de la prueba.")
         return 0
     sources = json.loads(args.sources.read_text(encoding="utf-8"))
-    state = (json.loads(args.state.read_text(encoding="utf-8")) if args.state.exists()
+    state = (json.loads(args.state.read_text(encoding="utf-8")) if not args.discord_sample and args.state.exists()
              else {"sources": {}, "history": {}})
-    return run(args, sources, state, webhook)
+    return run(args, sources, state, webhook, sample=args.discord_sample)
 
 
 if __name__ == "__main__":

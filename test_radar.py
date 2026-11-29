@@ -73,3 +73,14 @@ class RadarTests(unittest.TestCase):
             self.assertEqual(radar.run(self.args, [PRESS], self.state, ""), 0)
             send.assert_not_called()
             self.assertFalse(self.args.state.exists())
+
+    def test_live_sample_labels_alerts_without_writing_history(self):
+        items = [story(OFFICIAL, f"Studio announces {name}", name)
+                 for name in ("Alpha", "Bravo", "Gamma", "Delta")]
+        items.append(story(OFFICIAL, "Gameplay trailer for Omega", "omega"))
+        with patch("radar.fetch", return_value=(items, {})), patch("radar.post") as send, patch("radar.time.sleep"):
+            self.assertEqual(radar.run(self.args, [OFFICIAL], self.state, "secret", sample=True), 0)
+        self.assertEqual(send.call_count, 4)
+        self.assertTrue(all("Muestra editorial" in call.args[1]["footer"]["text"]
+                            for call in send.call_args_list))
+        self.assertFalse(self.args.state.exists())

@@ -8,6 +8,7 @@ Radar editorial de videojuegos para EvelonGames. Lee RSS y Atom, clasifica las n
 2. En GitHub, abre [Secrets de Actions](https://github.com/jiauron90-blip/evelongames-radar/settings/secrets/actions). Pulsa **New repository secret**, usa el nombre `DISCORD_WEBHOOK` y pega la URL únicamente en **Secret**.
 3. En [Actions → EvelonGames Radar](https://github.com/jiauron90-blip/evelongames-radar/actions/workflows/radar.yml), pulsa **Run workflow** sobre `main`. El modo `prueba-discord` envía un único aviso de prueba al canal. El modo `simulacion` ejecuta las pruebas y consulta feeds reales sin usar secretos ni enviar mensajes.
 4. El modo `radar` ejecuta el seguimiento de inmediato. La primera consulta válida de cada fuente registra su contenido en silencio. A partir de la siguiente consulta, solo las novedades que pasen el filtro generan alertas. El horario automático también activa este proceso.
+5. El modo manual `muestra-discord` envía hasta seis noticias recientes al canal principal, con hasta tres por prioridad y una etiqueta de muestra. Usa un historial temporal y puede incluir noticias ya publicadas.
 
 ### Canales adicionales
 
@@ -17,7 +18,7 @@ Con solo `DISCORD_WEBHOOK`, todos los avisos llegan a #radar-noticias. Para redi
 
 Edita [sources.json](sources.json) para añadir o quitar feeds públicos verificables. Cada fuente tiene `name`, `url` y `official`. `trailer` permite tratar vídeos de un canal oficial como tráilers cuando el titular no encaja en otra regla.
 
-Steam News y la prensa internacional dan cobertura general. La selección de juegos en Steam incluye The Elder Scrolls Online, Skyrim, Oblivion Remastered, Fallout, Starfield y una mezcla de RPG, supervivencia, terror e indies. Bethesda Softworks, Nintendo of America, PlayStation y Fortnite aportan vídeos desde sus canales oficiales de YouTube.
+Steam News y la prensa internacional dan cobertura general. La selección de juegos en Steam incluye The Elder Scrolls Online, Skyrim, Oblivion Remastered, Fallout, Starfield y una mezcla de RPG, supervivencia, terror e indies. Los canales oficiales de YouTube incluyen Bethesda Softworks, Capcom USA, Square Enix, Ubisoft, Bandai Namco, FromSoftware, CD Projekt Red, Nintendo of America, PlayStation y Fortnite.
 
 Los feeds por juego usan `highlights_only` para dar paso a lanzamientos, expansiones, temporadas, actualizaciones grandes, tráilers y oportunidades como fines de semana gratis. Los parches rutinarios, las notas de mantenimiento y los resúmenes comunitarios se omiten. Añadir un juego o canal inicia su seguimiento en silencio.
 
