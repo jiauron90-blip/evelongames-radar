@@ -10,7 +10,7 @@ on:
         description: Modo de ejecución
         type: choice
         default: simulacion
-        options: [simulacion, radar, prueba-discord]
+        options: [simulacion, radar, prueba-discord, muestra-discord]
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - run: python3 radar.py --dry-run
 
   radar:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'radar' || inputs.mode == 'prueba-discord')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.mode == 'radar' || inputs.mode == 'prueba-discord' || inputs.mode == 'muestra-discord')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Cargar historial
-        if: inputs.mode != 'prueba-discord'
+        if: inputs.mode != 'prueba-discord' && inputs.mode != 'muestra-discord'
         shell: bash
         run: |
           mkdir -p .state
@@ -64,11 +64,13 @@ jobs:
         run: |
           if [[ "$MODE" == prueba-discord ]]; then
             python3 radar.py --discord-test
+          elif [[ "$MODE" == muestra-discord ]]; then
+            python3 radar.py --discord-sample
           else
             python3 radar.py
           fi
       - name: Guardar historial
-        if: "!cancelled() && steps.radar.outcome != 'skipped' && inputs.mode != 'prueba-discord'"
+        if: "!cancelled() && steps.radar.outcome != 'skipped' && inputs.mode != 'prueba-discord' && inputs.mode != 'muestra-discord'"
         shell: bash
         run: |
           [[ -s .state/state.json ]] || exit 0
