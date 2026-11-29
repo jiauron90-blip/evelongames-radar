@@ -298,7 +298,8 @@ def run(args, sources, state, webhook, *, sample=False):
             continue
         published = item["published"]
         recent = published is None or now - 48 * 3600 <= published <= now + 3600
-        if recent and priority != "Baja" and not duplicate(item, history, now):
+        eligible = priority == "Alta" or ((args.dry_run or sample) and priority == "Media")
+        if recent and eligible and not duplicate(item, history, now):
             if sample and (delivered >= 6 or sample_counts.get(priority, 0) >= 3):
                 continue
             if delivered >= 15:
@@ -322,7 +323,7 @@ def run(args, sources, state, webhook, *, sample=False):
             delivered += 1
             if sample:
                 sample_counts[priority] = sample_counts.get(priority, 0) + 1
-        history[key] = {"seen": now, "words": tokens(item["title"]) if recent else []}
+        history[key] = {"seen": now, "words": tokens(item["title"]) if recent and eligible else []}
         if not (args.dry_run or sample):
             save(args.state, state)
     for url, cache in validators.items():

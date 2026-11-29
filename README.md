@@ -24,7 +24,7 @@ Los feeds por juego usan `highlights_only` para dar paso a lanzamientos, expansi
 
 El campo **Publicación** muestra la hora local de cada lector en Discord y cuánto tiempo ha transcurrido desde la fecha que indica el feed. La clasificación usa señales editoriales y palabras clave.
 
-El radar da preferencia a la fuente oficial cuando detecta coincidencias en la misma consulta. Compara URLs sin parámetros de seguimiento y compara titulares parecidos en una ventana de 72 horas. Titulares muy diferentes sobre el mismo hecho pueden pasar y titulares casi idénticos pueden agruparse. Las reglas omiten artículos de prioridad baja y los fechados hace más de 48 horas. Las entradas sin fecha pueden generar alertas tras el arranque silencioso. Se procesan hasta 15 alertas por ejecución, con una pausa entre envíos y reintentos acotados para el HTTP 429s.
+El radar da preferencia a la fuente oficial cuando detecta coincidencias en la misma consulta. Compara URLs sin parámetros de seguimiento y compara titulares parecidos en una ventana de 72 horas. Titulares muy diferentes sobre el mismo hecho pueden pasar y titulares casi idénticos pueden agruparse. El envío habitual solo publica avisos de prioridad alta. La simulación y la muestra también admiten prioridad media. Se omiten las entradas fechadas hace más de 48 horas. Las entradas sin fecha pueden generar alertas tras el arranque silencioso. Se procesan hasta 15 alertas por ejecución, con una pausa entre envíos y reintentos acotados para HTTP 429.
 
 ## Ejecución y mantenimiento
 

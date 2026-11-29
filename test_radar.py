@@ -37,9 +37,9 @@ class RadarTests(unittest.TestCase):
                          "https://example.com/a?id=2")
 
     def test_warmup_and_cross_source_dedup(self):
-        old = story(PRESS, "Initial trailer for a game", "one")
-        later = story(PRESS, "New trailer reveals Star Ocean remake", "two")
-        original = story(OFFICIAL, "Star Ocean remake new trailer reveals", "three")
+        old = story(PRESS, "Studio announces an upcoming game", "one")
+        later = story(PRESS, "Studio announces new Star Ocean remake", "two")
+        original = story(OFFICIAL, "New Star Ocean remake: studio announces release", "three")
         with patch("radar.fetch", return_value=([old], {})), patch("radar.post") as send:
             self.assertEqual(radar.run(self.args, [PRESS, OFFICIAL], self.state, "secret"), 0)
             send.assert_not_called()
@@ -73,7 +73,7 @@ class RadarTests(unittest.TestCase):
         self.assertEqual(fields[-1]["value"], "<t:1795965300:f> · <t:1795965300:R>")
 
     def test_failed_delivery_is_retryable(self):
-        update = story(PRESS, "A new game patch", "patch")
+        update = story(PRESS, "Studio announces an expansion", "expansion")
         self.state["sources"][PRESS["url"]] = {"cache": {}}
         with patch("radar.fetch", return_value=([update], {})), patch("radar.post", side_effect=RuntimeError("fallo")):
             self.assertEqual(radar.run(self.args, [PRESS], self.state, "secret"), 1)
@@ -85,6 +85,15 @@ class RadarTests(unittest.TestCase):
             self.assertEqual(radar.run(self.args, [PRESS], self.state, ""), 0)
             send.assert_not_called()
             self.assertFalse(self.args.state.exists())
+
+    def test_production_posts_only_high_priority(self):
+        self.state["sources"][PRESS["url"]] = {"cache": {}}
+        items = [story(PRESS, "Studio announces a new expansion", "expansion"),
+                 story(PRESS, "Gameplay trailer for Omega", "omega")]
+        with patch("radar.fetch", return_value=(items, {})), patch("radar.post") as send, patch("radar.time.sleep"):
+            self.assertEqual(radar.run(self.args, [PRESS], self.state, "secret"), 0)
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(send.call_args.args[1]["title"], items[0]["title"])
 
     def test_live_sample_labels_alerts_without_writing_history(self):
         items = [story(OFFICIAL, f"Studio announces {name}", name)
