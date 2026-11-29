@@ -1,4 +1,5 @@
 [
+  {"name":"Capcom USA · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCW7h-1mymnJ96akzjrmiIgA","official":true},
   {"name":"PlayStation Blog","url":"https://blog.playstation.com/feed/","official":true},
   {"name":"Xbox Wire","url":"https://news.xbox.com/en-us/feed/","official":true},
   {"name":"Steam News","url":"https://store.steampowered.com/feeds/news.xml","official":true},
