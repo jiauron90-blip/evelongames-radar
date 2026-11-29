@@ -28,6 +28,8 @@ RULES = (
     ("prensa", "Prensa internacional", "Media", r"\b(delay\w*|cancel\w*|shutdown|shut down|layoffs?|acqui\w*|sales milestone|record players|lawsuit)\b"),
 )
 EXCLUDE = re.compile(r"\b(review|buying guide|best deals|deal of the day|merchandise|gaming (?:monitor|mouse|keyboard|headset|chair)|sponsored|gift guide|disney\+|hulu|netflix)\b", re.I)
+ROUTINE = re.compile(r"\b(hotfix\w*|maintenance|weekly recap|community (?:spotlight|roundup)|known issues)\b", re.I)
+MAJOR_UPDATE = re.compile(r"\b(?:(?:major|content|anniversary|seasonal) update|update \d+\.0\b|version \d+\.0\b|season \d+|new (?:chapter|season|class|campaign)|expansion|dlc|title update)\b", re.I)
 ROUTES = {
     "rumores": "RUMORES", "gratis": "GRATIS", "trailers": "TRAILERS",
     "actualizaciones": "ACTUALIZACIONES", "prensa": "PRENSA",
@@ -120,6 +122,18 @@ def fetch(source, cache):
 def classify(item):
     title = item["title"]
     if EXCLUDE.search(title):
+        return "baja", "Otros", "Baja"
+    if item["source"].get("highlights_only"):
+        if ROUTINE.search(title):
+            return "baja", "Otros", "Baja"
+        for key, label, priority, pattern in RULES[:4]:
+            if re.search(pattern, title, re.I):
+                return key, label, priority
+        if MAJOR_UPDATE.search(title):
+            return "actualizaciones", "Actualizaciones importantes", "Alta"
+        for key, label, priority, pattern in RULES[5:7]:
+            if re.search(pattern, title, re.I):
+                return key, label, priority
         return "baja", "Otros", "Baja"
     for text in (title, item["summary"]):
         for key, label, priority, pattern in RULES:
@@ -255,17 +269,18 @@ def run(args, sources, state, webhook):
     if not successful:
         return 1
     state["history"] = history = {k: v for k, v in history.items() if now - v["seen"] <= 30 * 86400}
-    candidates.sort(key=lambda item: (
-        not item["source"]["official"], -(item["published"] or 0)
+    classified = [(item, classify(item)) for item in candidates]
+    classified.sort(key=lambda row: (
+        not row[0]["source"]["official"], ("Alta", "Media", "Baja").index(row[1][2]),
+        -(row[0]["published"] or 0)
     ))
     delivery_errors = 0
     delivered = 0
     pending = set()
-    for item in candidates:
+    for item, (code, category, priority) in classified:
         key = canonical(item["url"])
         if key in history:
             continue
-        code, category, priority = classify(item)
         published = item["published"]
         recent = published is None or now - 48 * 3600 <= published <= now + 3600
         if recent and priority != "Baja" and not duplicate(item, history, now):

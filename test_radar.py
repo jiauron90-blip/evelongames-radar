@@ -50,6 +50,16 @@ class RadarTests(unittest.TestCase):
             radar.run(self.args, [PRESS, OFFICIAL], self.state, "secret")
             self.assertEqual(send.call_count, 1)
 
+    def test_steam_highlights_omit_routine_patches(self):
+        source = dict(OFFICIAL, highlights_only=True)
+        routine = story(source, "Patch notes 1.0.4", "routine")
+        routine["summary"] = "Updates since the expansion was released."
+        self.assertEqual(radar.classify(routine)[2], "Baja")
+        self.assertEqual(radar.classify(story(source, "Major content update", "major")),
+                         ("actualizaciones", "Actualizaciones importantes", "Alta"))
+        self.assertEqual(radar.classify(story(source, "Free weekend starts Friday", "free"))[0],
+                         "gratis")
+
     def test_failed_delivery_is_retryable(self):
         update = story(PRESS, "A new game patch", "patch")
         self.state["sources"][PRESS["url"]] = {"cache": {}}

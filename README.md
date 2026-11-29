@@ -17,7 +17,9 @@ Con solo `DISCORD_WEBHOOK`, todos los avisos llegan a #radar-noticias. Para redi
 
 Edita [sources.json](sources.json) para añadir o quitar feeds públicos verificables. Cada fuente tiene `name`, `url` y `official`. `trailer` permite tratar vídeos de un canal oficial como tráilers cuando el titular no encaja en otra regla.
 
-La cobertura de Capcom, Bandai Namco, Square Enix, Ubisoft, EA y Bethesda comienza con juegos concretos en Steam. Nintendo, PlayStation y Epic tienen cobertura de canales oficiales de YouTube. El blog de Unreal Engine queda fuera porque la URL candidata no devolvió RSS/Atom válido. La selección de juegos y canales se puede ampliar.
+Steam News y la prensa internacional dan cobertura general. La selección de juegos en Steam incluye The Elder Scrolls Online, Skyrim, Oblivion Remastered, Fallout, Starfield y una mezcla de RPG, supervivencia, terror e indies. Bethesda Softworks, Nintendo of America, PlayStation y Fortnite aportan vídeos desde sus canales oficiales de YouTube.
+
+Los feeds por juego usan `highlights_only` para dar paso a lanzamientos, expansiones, temporadas, actualizaciones grandes, tráilers y oportunidades como fines de semana gratis. Los parches rutinarios, las notas de mantenimiento y los resúmenes comunitarios se omiten. Añadir un juego o canal inicia su seguimiento en silencio.
 
 El radar da preferencia a la fuente oficial cuando detecta coincidencias en la misma consulta. Compara URLs sin parámetros de seguimiento y compara titulares parecidos en una ventana de 72 horas. Titulares muy diferentes sobre el mismo hecho pueden pasar y titulares casi idénticos pueden agruparse. Las reglas omiten artículos de prioridad baja y los fechados hace más de 48 horas. Las entradas sin fecha pueden generar alertas tras el arranque silencioso. Se procesan hasta 15 alertas por ejecución, con una pausa entre envíos y reintentos acotados para el HTTP 429s.
 
