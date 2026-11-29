@@ -1,0 +1,21 @@
+[
+  {"name":"PlayStation Blog","url":"https://blog.playstation.com/feed/","official":true},
+  {"name":"Xbox Wire","url":"https://news.xbox.com/en-us/feed/","official":true},
+  {"name":"Steam News","url":"https://store.steampowered.com/feeds/news.xml","official":true},
+  {"name":"Nintendo of America · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UCGIY_O-8vW4rfX98KlMkvRg","official":true,"trailer":true},
+  {"name":"PlayStation · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UC-2Y8dQb0S6DtpxNgAKoJKA","official":true,"trailer":true},
+  {"name":"Monster Hunter Wilds · Steam","url":"https://store.steampowered.com/feeds/news/app/2246340/?cc=US&l=english","official":true},
+  {"name":"TEKKEN 8 · Steam","url":"https://store.steampowered.com/feeds/news/app/1778820/?cc=US&l=english","official":true},
+  {"name":"FINAL FANTASY XIV · Steam","url":"https://store.steampowered.com/feeds/news/app/39210/?cc=US&l=english","official":true},
+  {"name":"Rainbow Six Siege · Steam","url":"https://store.steampowered.com/feeds/news/app/359550/?cc=US&l=english","official":true},
+  {"name":"Apex Legends · Steam","url":"https://store.steampowered.com/feeds/news/app/1172470/?cc=US&l=english","official":true},
+  {"name":"Fallout 76 · Steam","url":"https://store.steampowered.com/feeds/news/app/1151340/?cc=US&l=english","official":true},
+  {"name":"Fortnite · YouTube","url":"https://www.youtube.com/feeds/videos.xml?channel_id=UClG8odDC8TS6Zpqk9CGVQiQ","official":true,"trailer":true},
+  {"name":"Factorio · Blog","url":"https://www.factorio.com/blog/rss","official":true},
+  {"name":"Gematsu","url":"https://www.gematsu.com/feed","official":false},
+  {"name":"Insider Gaming","url":"https://insider-gaming.com/feed/","official":false},
+  {"name":"Video Games Chronicle","url":"https://www.videogameschronicle.com/feed/","official":false},
+  {"name":"PC Gamer","url":"https://www.pcgamer.com/rss/","official":false},
+  {"name":"Eurogamer","url":"https://www.eurogamer.net/feed","official":false},
+  {"name":"IGN","url":"https://www.ign.com/rss/v2/articles/feed","official":false}
+]

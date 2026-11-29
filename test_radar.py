@@ -1,0 +1,65 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import radar
+
+
+PRESS = {"name": "Prensa", "url": "https://press.example/feed", "official": False}
+OFFICIAL = {"name": "Estudio", "url": "https://studio.example/feed", "official": True}
+
+
+def story(source, title, path):
+    return dict(source=source, title=title, url=f"https://example.com/{path}",
+                image="", published=None, summary="")
+
+
+class RadarTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.args = SimpleNamespace(dry_run=False, state=Path(folder.name) / "state.json")
+        self.state = {"sources": {}, "history": {}}
+
+    def test_reads_rss_and_atom(self):
+        rss = b'<rss><channel><item><title>Game patch</title><link>https://example.com/patch</link><pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate></item></channel></rss>'
+        atom = b'<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><entry><title>Game trailer</title><link href="https://example.com/trailer"/><media:thumbnail url="https://example.com/pic.jpg"/></entry></feed>'
+        self.assertIsInstance(list(radar.read_feed(rss, PRESS))[0]["published"], int)
+        self.assertEqual(list(radar.read_feed(atom, OFFICIAL))[0]["image"], "https://example.com/pic.jpg")
+
+    def test_rules_and_tracking(self):
+        item = story(PRESS, "Studio reportedly reveals a release date", "one")
+        self.assertEqual(radar.classify(item)[0], "rumores")
+        self.assertEqual(radar.classify(story(PRESS, "New gaming mouse review", "two"))[2], "Baja")
+        self.assertEqual(radar.canonical("http://www.example.com/a/?utm_source=x&id=2#foo"),
+                         "https://example.com/a?id=2")
+
+    def test_warmup_and_cross_source_dedup(self):
+        old = story(PRESS, "Initial trailer for a game", "one")
+        later = story(PRESS, "New trailer reveals Star Ocean remake", "two")
+        original = story(OFFICIAL, "Star Ocean remake new trailer reveals", "three")
+        with patch("radar.fetch", return_value=([old], {})), patch("radar.post") as send:
+            self.assertEqual(radar.run(self.args, [PRESS, OFFICIAL], self.state, "secret"), 0)
+            send.assert_not_called()
+        with patch("radar.fetch", side_effect=lambda source, _: ([original if source == OFFICIAL else later], {})), patch("radar.post") as send:
+            self.assertEqual(radar.run(self.args, [PRESS, OFFICIAL], self.state, "secret"), 0)
+            self.assertEqual(send.call_count, 1)
+            self.assertEqual(send.call_args.args[1]["title"], original["title"])
+            radar.run(self.args, [PRESS, OFFICIAL], self.state, "secret")
+            self.assertEqual(send.call_count, 1)
+
+    def test_failed_delivery_is_retryable(self):
+        update = story(PRESS, "A new game patch", "patch")
+        self.state["sources"][PRESS["url"]] = {"cache": {}}
+        with patch("radar.fetch", return_value=([update], {})), patch("radar.post", side_effect=RuntimeError("fallo")):
+            self.assertEqual(radar.run(self.args, [PRESS], self.state, "secret"), 1)
+        self.assertNotIn(radar.canonical(update["url"]), self.state["history"])
+
+    def test_simulation_does_not_post_or_write(self):
+        self.args.dry_run = True
+        with patch("radar.fetch", return_value=([story(PRESS, "A new game patch", "new")], {})), patch("radar.post") as send:
+            self.assertEqual(radar.run(self.args, [PRESS], self.state, ""), 0)
+            send.assert_not_called()
+            self.assertFalse(self.args.state.exists())
