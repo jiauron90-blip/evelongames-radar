@@ -30,6 +30,9 @@ RULES = (
 EXCLUDE = re.compile(r"\b(review|buying guide|best deals|deal of the day|merchandise|gaming (?:monitor|mouse|keyboard|headset|chair)|sponsored|gift guide|disney\+|hulu|netflix)\b", re.I)
 ROUTINE = re.compile(r"\b(hotfix\w*|maintenance|weekly recap|community (?:spotlight|roundup)|known issues)\b", re.I)
 MAJOR_UPDATE = re.compile(r"\b(?:(?:major|content|anniversary|seasonal) update|update \d+\.0\b|version \d+\.0\b|season \d+|new (?:chapter|season|class|campaign)|expansion|dlc|title update)\b", re.I)
+FORTNITE_MAJOR = re.compile(r"\b(?:new (?:chapter|season|game mode)|chapter \d+|season \d+|major update|launch(?:es|ed)? (?:on|for)|permanent(?:ly)? (?:free|removed)|shut(?:s|ting)? down)\b", re.I)
+LEAGUE_MAJOR = re.compile(r"\b(?:new champion|champion (?:reveal|rework|spotlight)|ranked reset|worlds (?:finals?|champion\w*|schedule)|world championship (?:finals?|schedule))\b", re.I)
+PROMO_VIDEO = re.compile(r"\b(?:music video|soundtrack|skin showcase|podcast|highlights reel)\b", re.I)
 ROUTES = {
     "rumores": "RUMORES", "gratis": "GRATIS", "trailers": "TRAILERS",
     "actualizaciones": "ACTUALIZACIONES", "prensa": "PRENSA",
@@ -123,14 +126,20 @@ def classify(item):
     title = item["title"]
     if EXCLUDE.search(title):
         return "baja", "Otros", "Baja"
+    if re.search(r"\bfortnite\b", title, re.I):
+        if not FORTNITE_MAJOR.search(title) or re.search(r"\b(?:skins?|shop|cosmetics?|emotes?|teasers?)\b", title, re.I):
+            return "baja", "Otros", "Baja"
+        return "actualizaciones", "Actualizaciones importantes", "Alta"
     if item["source"]["name"] == "FromSoftware · YouTube":
         if "発売日" in title or "発売決定" in title:
             return "lanzamientos", "Lanzamientos", "Alta"
         if re.search(r"トレーラー|トレイラー|ゲームプレイ", title):
             return "trailers", "Tráilers", "Media"
     if item["source"].get("highlights_only"):
-        if ROUTINE.search(title):
+        if ROUTINE.search(title) or PROMO_VIDEO.search(title):
             return "baja", "Otros", "Baja"
+        if item["source"]["name"] == "League of Legends · YouTube" and LEAGUE_MAJOR.search(title):
+            return "anuncios", "Anuncios", "Alta"
         for key, label, priority, pattern in RULES[:4]:
             if re.search(pattern, title, re.I):
                 return key, label, priority
@@ -175,7 +184,7 @@ def embed(item, category, priority):
             {"name": "Categoría", "value": category, "inline": True},
             {"name": "Prioridad", "value": priority, "inline": True},
             {"name": "Origen", "value": "Oficial" if source["official"] else "Prensa", "inline": True},
-            {"name": "Publicación", "value": f"<t:{date}:f>" if date is not None else "Sin fecha", "inline": True},
+            {"name": "Publicación", "value": f"<t:{date}:f> · <t:{date}:R>" if date is not None else "Sin fecha", "inline": True},
         ],
     }
     if item["image"]:

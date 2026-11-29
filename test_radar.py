@@ -60,6 +60,18 @@ class RadarTests(unittest.TestCase):
         self.assertEqual(radar.classify(story(source, "Free weekend starts Friday", "free"))[0],
                          "gratis")
 
+    def test_editorial_filters_and_relative_time(self):
+        low = story(PRESS, "New Fortnite skin launches on Friday", "skin")
+        important = story(PRESS, "Fortnite announces new Chapter 8", "chapter")
+        self.assertEqual(radar.classify(low)[2], "Baja")
+        self.assertEqual(radar.classify(important)[2], "Alta")
+        league = dict(OFFICIAL, name="League of Legends · YouTube", highlights_only=True)
+        self.assertEqual(radar.classify(story(league, "New champion spotlight", "champion"))[2],
+                         "Alta")
+        important["published"] = 1795965300
+        fields = radar.embed(important, "Anuncios", "Alta")["fields"]
+        self.assertEqual(fields[-1]["value"], "<t:1795965300:f> · <t:1795965300:R>")
+
     def test_failed_delivery_is_retryable(self):
         update = story(PRESS, "A new game patch", "patch")
         self.state["sources"][PRESS["url"]] = {"cache": {}}

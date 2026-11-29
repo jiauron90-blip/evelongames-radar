@@ -18,9 +18,11 @@ Con solo `DISCORD_WEBHOOK`, todos los avisos llegan a #radar-noticias. Para redi
 
 Edita [sources.json](sources.json) para añadir o quitar feeds públicos verificables. Cada fuente tiene `name`, `url` y `official`. `trailer` permite tratar vídeos de un canal oficial como tráilers cuando el titular no encaja en otra regla.
 
-Steam News y la prensa internacional dan cobertura general. La selección de juegos en Steam incluye The Elder Scrolls Online, Skyrim, Oblivion Remastered, Fallout, Starfield y una mezcla de RPG, supervivencia, terror e indies. Los canales oficiales de YouTube incluyen Bethesda Softworks, Capcom USA, Square Enix, Ubisoft, Bandai Namco, FromSoftware, CD Projekt Red, Nintendo of America, PlayStation y Fortnite.
+Steam News y la prensa internacional dan cobertura general. La selección de juegos en Steam incluye The Elder Scrolls Online, Skyrim, Oblivion Remastered, Fallout, Starfield, GTA V Enhanced y una mezcla de RPG, supervivencia, terror e indies. Los canales oficiales de YouTube incluyen Bethesda Softworks, Capcom USA, Square Enix, Ubisoft, Bandai Namco, FromSoftware, CD Projekt Red, Nintendo of America, PlayStation, League of Legends y Rockstar Games. Fortnite se cubre desde otras fuentes cuando hay cambios importantes, como un capítulo nuevo.
 
 Los feeds por juego usan `highlights_only` para dar paso a lanzamientos, expansiones, temporadas, actualizaciones grandes, tráilers y oportunidades como fines de semana gratis. Los parches rutinarios, las notas de mantenimiento y los resúmenes comunitarios se omiten. Añadir un juego o canal inicia su seguimiento en silencio.
+
+El campo **Publicación** muestra la hora local de cada lector en Discord y cuánto tiempo ha transcurrido desde la fecha que indica el feed. La clasificación usa señales editoriales y palabras clave.
 
 El radar da preferencia a la fuente oficial cuando detecta coincidencias en la misma consulta. Compara URLs sin parámetros de seguimiento y compara titulares parecidos en una ventana de 72 horas. Titulares muy diferentes sobre el mismo hecho pueden pasar y titulares casi idénticos pueden agruparse. Las reglas omiten artículos de prioridad baja y los fechados hace más de 48 horas. Las entradas sin fecha pueden generar alertas tras el arranque silencioso. Se procesan hasta 15 alertas por ejecución, con una pausa entre envíos y reintentos acotados para el HTTP 429s.
 
