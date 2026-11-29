@@ -4,7 +4,7 @@ Radar editorial de videojuegos para EvelonGames. Lee RSS y Atom, clasifica las n
 
 ## Activación
 
-1. En Discord, abre **#radar-noticias → Editar canal → Integraciones → Webhooks**. Crea un webhook llamado **EvelonGames Radar** y copia su URL.
+1. En Discord, abre **Editar canal → Integraciones → Webhooks** en el canal que quieras usar. Crea un webhook y copia su URL.
 2. En GitHub, abre [Secrets de Actions](https://github.com/jiauron90-blip/evelongames-radar/settings/secrets/actions). Pulsa **New repository secret**, usa el nombre `DISCORD_WEBHOOK` y pega la URL únicamente en **Secret**.
 3. En [Actions → EvelonGames Radar](https://github.com/jiauron90-blip/evelongames-radar/actions/workflows/radar.yml), pulsa **Run workflow** sobre `main`. El modo `prueba-discord` envía un único aviso de prueba al canal. El modo `simulacion` ejecuta las pruebas y consulta feeds reales sin usar secretos ni enviar mensajes.
 4. El modo `radar` ejecuta el seguimiento de inmediato. La primera consulta válida de cada fuente registra su contenido en silencio. A partir de la siguiente consulta, solo las novedades que pasen el filtro generan alertas. El horario automático también activa este proceso.
@@ -12,7 +12,7 @@ Radar editorial de videojuegos para EvelonGames. Lee RSS y Atom, clasifica las n
 
 ### Canales adicionales
 
-Con solo `DISCORD_WEBHOOK`, todos los avisos llegan a #radar-noticias. Para redirigir avisos, añade uno o varios secretos opcionales con los sufijos `_RUMORES`, `_GRATIS`, `_TRAILERS`, `_ACTUALIZACIONES`, `_OFICIALES`, `_ULTIMA_HORA` o `_PRENSA`. El radar elige un solo destino. Prioriza el canal de categoría, después anuncios y lanzamientos oficiales, después alta prioridad y por último prensa internacional, según corresponda. Si ningún secreto opcional aplica, usa el principal.
+Para redirigir avisos, añade uno o varios secretos opcionales con los sufijos `_RUMORES`, `_GRATIS`, `_TRAILERS`, `_ACTUALIZACIONES`, `_OFICIALES`, `_ULTIMA_HORA` o `_PRENSA`. El radar elige un solo destino. Prioriza el canal de categoría, después anuncios y lanzamientos oficiales, después alta prioridad y por último prensa internacional, según corresponda. Si ningún secreto opcional aplica, usa `DISCORD_WEBHOOK`.
 
 ## Fuentes y filtros
 
